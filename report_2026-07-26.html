@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>주간 공지 리포트 (7/20 ~ 7/26)</title>
+<style>
+  body { margin: 0; background: #fff; color: #1E2235;
+         font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; }
+  main { max-width: 960px; margin: 0 auto; padding: 32px 20px 24px; }
+  h1 { font-size: 26px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: #6B6F80; margin: 0 0 24px; font-size: 14px; }
+  .stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-bottom: 28px; }
+  .stat { border: 1px solid #E6E7EC; border-radius: 12px; padding: 16px 18px; }
+  .sl { font-size: 13px; color: #6B6F80; }
+  .sv { font-size: 30px; font-weight: 700; margin: 6px 0 2px; }
+  .ss { font-size: 12px; color: #6B6F80; }
+  .charts { display: grid; grid-template-columns: 3fr 2fr; gap: 16px; margin-bottom: 28px; }
+  .card { border: 1px solid #E6E7EC; border-radius: 12px; padding: 16px 18px; }
+  svg { width: 100%; height: auto; display: block; }
+  svg text { font-family: inherit; }
+  .ax { font-size: 12px; fill: #6B6F80; }
+  .cat { font-size: 14px; fill: #1E2235; }
+  .lab { font-size: 13px; font-weight: 700; fill: #1E2235; }
+  .pt { cursor: default; }
+  .pt:hover circle:last-child, .pt:hover rect { opacity: .8; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid #E6E7EC; vertical-align: top; }
+  th { font-size: 13px; color: #6B6F80; font-weight: 600; }
+  tfoot td { font-weight: 700; border-bottom: none; }
+  .nw { white-space: nowrap; }
+  a { color: #1E2235; text-decoration: none; }
+  a:hover { text-decoration: underline; }
+  tr.hl td:first-child { box-shadow: inset 3px 0 0 #E2603F; }
+  .tag { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+          border: 1px solid #E2603F; color: #1E2235; margin-right: 4px; }
+  .empty { color: #6B6F80; text-align: center; padding: 24px 0; }
+  .notice { border: 1px solid #E2603F; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }
+  footer { margin-top: 28px; padding-top: 14px; border-top: 1px solid #E6E7EC; font-size: 12px; color: #6B6F80; line-height: 1.7; }
+  footer a { color: #6B6F80; }
+  @media (max-width: 720px) { .stats, .charts { grid-template-columns: 1fr; } }
+</style></head>
+<body><main>
+  <h1>이 주 공지 리포트</h1>
+  <p class="sub">2026년 7월 20일(월) ~ 7월 26일(일) 등록 공지 · 학사공지·장학공지·진로취업공지</p>
+
+  <div class="notice">7/20 ~ 7/26에 등록된 공지가 없습니다. 다른 날짜로 실행하려면 python report.py 2026-12-18 처럼 기준일을 넣어 주세요.</div><div class="notice">수집 범위 안내: 장학공지(10/22 이후만 수집), 진로취업공지(12/7 이후만 수집), 학사공지(8/11 이후만 수집) 게시판은 첫 페이지만 수집해서 이 주의 공지가 일부 빠졌을 수 있습니다.</div>
+  <section class="stats"><div class="stat"><div class="sl">이 주 공지</div><div class="sv">0건</div><div class="ss">7/20 ~ 7/26</div></div><div class="stat"><div class="sl">키워드 포함 공지</div><div class="sv">0건</div><div class="ss">장학·취업·마감 중 하나 이상</div></div><div class="stat"><div class="sl">가장 많은 요일</div><div class="sv">없음</div><div class="ss">공지 없음</div></div></section>
+
+  <section class="charts"><div class="card"><h2>요일별 공지 수</h2><p class="empty">표시할 공지가 없습니다</p></div><div class="card"><h2>키워드별 공지 수</h2><p class="empty">표시할 공지가 없습니다</p></div></section>
+
+  <section class="card">
+    <h2>상세 목록</h2>
+    <table>
+      <thead><tr><th>날짜</th><th>게시판</th><th>구분</th><th>제목</th><th>키워드</th></tr></thead>
+      <tbody><tr><td colspan="5" class="empty">이 주에 등록된 공지가 없습니다</td></tr></tbody>
+      <tfoot><tr><td colspan="5">합계 0건 (키워드 포함 0건)</td></tr></tfoot>
+    </table>
+  </section>
+
+  <footer>
+    생성 시각: 2026-12-18 10:07:32<br>
+    출처: 대구가톨릭대학교 홈페이지 공지 게시판(학사공지·장학공지·진로취업공지) 첫 페이지 (<a href="https://www.cu.ac.kr/plaza/notice/lesson">https://www.cu.ac.kr/plaza/notice/lesson</a> 외 2개 게시판) · 수집 파일 notices.csv (수집 2026-12-18 09:44, 전체 103건 중 이 주 0건)
+  </footer>
+</main></body></html>
