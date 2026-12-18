@@ -6,10 +6,15 @@
 - 목록에서 잘린 제목('..'으로 끝남)은 상세 페이지에서 전체 제목을 가져옴
 - 제목에 '장학', '취업', '마감' 이 있으면 표시
 - 수집이 끝나면 report.py 로 오늘 기준 주간 리포트(report_YYYY-MM-DD.html)를 자동 생성
+- 실패하면(사이트 접속 실패, 결과 0건, 저장 실패, 리포트 생성 실패) .env 의 WEBHOOK_URL 로 오류 알림
+- 성공·실패를 run_log.txt 에 한 줄씩 기록
 """
 import csv
 import html
+import json
+import os
 import re
+import sys
 import time
 import urllib.request
 import urllib.robotparser
@@ -27,8 +32,55 @@ DELAY = 1.5  # 요청 사이 대기(초)
 KEYWORDS = ["장학", "취업", "마감"]
 OUT_FILE = "notices.csv"
 FIELDS = ["게시판", "구분", "제목", "날짜", "링크", "키워드", "제목보완"]
+ENV_FILE = ".env"          # WEBHOOK_URL=... (git에 올리지 않음)
+LOG_FILE = "run_log.txt"   # 실행 기록
 
 _last_request = 0.0
+
+
+class CollectError(Exception):
+    """수집은 됐지만 결과가 이상한 경우(예: 0건)."""
+
+
+def log(message):
+    """run_log.txt 에 '시각 내용' 한 줄을 덧붙이고 화면에도 출력."""
+    line = f"{time.strftime('%Y-%m-%d %H:%M:%S')} {message}"
+    print(line)
+    with open(LOG_FILE, "a", encoding="utf-8") as f:
+        f.write(line + "\n")
+
+
+def webhook_url():
+    """환경변수 WEBHOOK_URL, 없으면 .env 파일에서 읽음."""
+    if os.environ.get("WEBHOOK_URL"):
+        return os.environ["WEBHOOK_URL"].strip()
+    if os.path.exists(ENV_FILE):
+        with open(ENV_FILE, encoding="utf-8-sig") as f:
+            for line in f:
+                key, _, value = line.partition("=")
+                if key.strip() == "WEBHOOK_URL":
+                    return value.strip().strip('"').strip("'")
+    return None
+
+
+def notify_failure(stage, error):
+    """오류 알림을 웹훅으로 보냄. 메시지에는 단계와 오류 종류만 넣고 웹훅 주소·개인 경로는 넣지 않는다."""
+    text = (f"[대학 공지 수집 실패] {stage}\n"
+            f"오류: {type(error).__name__}: {error}\n"
+            f"시각: {time.strftime('%Y-%m-%d %H:%M:%S')}")
+    url = webhook_url()
+    if not url:
+        log("알림 생략: .env 에 WEBHOOK_URL 이 없음")
+        return
+    # Discord 는 content, Slack 은 text 를 읽으므로 둘 다 넣는다
+    body = json.dumps({"content": text, "text": text}).encode("utf-8")
+    req = urllib.request.Request(url, data=body, method="POST", headers={
+        "Content-Type": "application/json", "User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=10) as resp:
+            log(f"오류 알림 보냄 (응답 {resp.status})")
+    except Exception as e:  # 알림이 실패해도 주소는 기록하지 않음
+        log(f"오류 알림 전송 실패: {type(e).__name__}")
 
 
 def fetch(url):
@@ -84,7 +136,9 @@ def full_title(url):
     return html.unescape(m.group(1)).strip() if m else None
 
 
-def main():
+def collect(step):
+    """수집 전체. step["이름"] 에 지금 하고 있는 단계를 적어 두면, 실패 시 그 단계로 알린다."""
+    step["이름"] = "사이트 접속 실패"
     rp = load_robots()
     rows = []
     for board, path in BOARDS.items():
@@ -95,6 +149,11 @@ def main():
         print(f"[{board}] robots.txt 허용, {len(found)}건")
         rows.extend(found)
 
+    step["이름"] = "결과 0건"
+    if not rows:
+        raise CollectError("목록에서 공지를 하나도 찾지 못함 (페이지 구조가 바뀌었을 수 있음)")
+
+    step["이름"] = "사이트 접속 실패 (상세 페이지)"
     truncated = [r for r in rows if r["제목"].endswith("..")]
     print(f"잘린 제목 {len(truncated)}건: 상세 페이지에서 전체 제목을 가져옵니다...")
     for r in truncated:
@@ -108,6 +167,7 @@ def main():
     for r in rows:
         r["키워드"] = ",".join(k for k in KEYWORDS if k in r["제목"])
 
+    step["이름"] = "저장 실패"
     with open(OUT_FILE, "w", newline="", encoding="utf-8-sig") as f:
         writer = csv.DictWriter(f, fieldnames=FIELDS)
         writer.writeheader()
@@ -124,9 +184,22 @@ def main():
         print(f"  {board} ({len(part)}건): {counts}")
 
     # 수집이 끝나면 오늘 기준 주간 리포트를 이어서 만든다
+    step["이름"] = "리포트 생성 실패"
     print("\n리포트 생성:")
     import report
     report.build(date.today())
+    return len(rows)
+
+
+def main():
+    step = {"이름": "시작"}
+    try:
+        count = collect(step)
+    except Exception as e:
+        log(f"실패 [{step['이름']}] {type(e).__name__}: {e}")
+        notify_failure(step["이름"], e)
+        sys.exit(1)  # 작업 스케줄러에도 실패(1)로 남김
+    log(f"성공: {count}건 수집, 리포트 생성")
 
 
 if __name__ == "__main__":

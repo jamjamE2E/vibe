@@ -4,3 +4,9 @@
 
 __pycache__/
 *.pyc
+
+run.log
+
+# 웹훅 주소 등 비밀값, 실행 기록
+.env
+run_log.txt
