@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>공부일지</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Libre+Caslon+Text&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0d1416);--ink:light-dark(#14161a,#e8eeee);--teal:light-dark(#0b5d63,#3fb3ba);--rule:light-dark(#dfe3e6,#24323a);--key:light-dark(#f3f5f6,#16222a);--keyh:light-dark(#e6eaec,#1e2e37);--op:light-dark(#e3f0f0,#12343a);--mute:light-dark(#5b6670,#93a3ab);--warn:light-dark(#b0541c,#e8955e)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+header{border-bottom:1px solid var(--rule);padding:20px 16px}
+.wrap{max-width:1040px;margin:0 auto}
+header .wrap{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px}
+h1{font:400 clamp(32px,6vw,44px)/1.05 "Libre Caslon Text",Georgia,serif;margin:0}
+h2{font:400 22px/1.15 "Libre Caslon Text",Georgia,serif;margin:0 0 12px}
+header p{margin:6px 0 0;color:var(--mute)}
+.datenav{display:flex;gap:6px;align-items:center}
+#dateLabel{font-weight:600;min-width:9.5em;text-align:center;font-variant-numeric:tabular-nums}
+main{display:grid;grid-template-columns:minmax(0,380px) minmax(0,1fr);gap:24px;padding:24px 16px 48px}
+@media(max-width:820px){main{grid-template-columns:minmax(0,1fr)}}
+.col{display:flex;flex-direction:column;gap:24px}
+.card{border:1px solid var(--rule);border-radius:18px;padding:18px}
+button{font:500 15px Inter,sans-serif;min-height:40px;padding:0 14px;border:0;border-radius:10px;background:var(--key);color:var(--ink);cursor:pointer}
+button:hover{background:var(--keyh)}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--teal);outline-offset:2px}
+button.pri{background:var(--teal);color:var(--bg)}button.pri:hover{filter:brightness(1.1)}
+button.ghost{background:none;color:var(--mute);min-height:32px;padding:0 8px}
+button.ghost:hover{color:var(--ink);background:var(--key)}
+input,select,textarea{font:inherit;font-size:15px;color:var(--ink);background:var(--bg);border:1px solid var(--rule);border-radius:10px;padding:8px 10px;min-height:40px;width:100%}
+textarea{resize:vertical;min-height:60px}
+label{font-size:13px;color:var(--mute);display:block}
+.row{display:flex;gap:8px;align-items:end;flex-wrap:wrap}
+.row>*{flex:1 1 120px}
+.row>button{flex:0 0 auto}
+/* timer */
+.modes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:12px}
+.modes button{font-size:14px;padding:0 6px}
+.modes button[aria-pressed=true]{background:var(--op);color:var(--teal);font-weight:600}
+.dial{position:relative;width:min(260px,100%);aspect-ratio:1;margin:8px auto 14px}
+.dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+.dial circle{fill:none;stroke-width:8}
+.dial .track{stroke:var(--rule)}
+.dial .prog{stroke:var(--teal);stroke-linecap:round;transition:stroke-dashoffset .3s linear}
+.dial.break .prog{stroke:var(--warn)}
+.dial .center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+#time{font:500 clamp(40px,12vw,56px)/1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+#cycleInfo{color:var(--mute);font-size:14px;margin-top:6px}
+.ctrls{display:flex;gap:8px;justify-content:center;margin-bottom:12px}
+.ctrls button{min-width:72px}
+details{margin-top:10px}
+summary{cursor:pointer;color:var(--mute);font-size:14px}
+.settings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+/* stats */
+.big{font:500 40px/1.1 Inter,sans-serif;font-variant-numeric:tabular-nums}
+.big small{font-size:16px;color:var(--mute);font-weight:400}
+.subj{list-style:none;padding:0;margin:12px 0}
+.subj li{display:flex;justify-content:space-between;padding:4px 0;border-bottom:1px dashed var(--rule);font-size:14px}
+.subj li span:last-child{font-variant-numeric:tabular-nums;color:var(--mute)}
+.chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;align-items:end;height:130px;margin-top:8px}
+.bar{display:flex;flex-direction:column;align-items:center;justify-content:end;height:100%;font-size:11px;color:var(--mute)}
+.bar i{display:block;width:70%;background:var(--op);border-radius:6px 6px 0 0;min-height:2px}
+.bar.cur i{background:var(--teal)}
+.bar b{font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+/* lists */
+.list{list-style:none;margin:12px 0 0;padding:0;border-top:1px solid var(--rule)}
+.list li{display:flex;gap:10px;align-items:flex-start;padding:10px 2px;border-bottom:1px solid var(--rule)}
+.list .body{flex:1}
+.tag{display:inline-block;font-size:12px;font-weight:600;color:var(--teal);background:var(--op);border-radius:6px;padding:1px 7px;margin-right:6px}
+.memo{color:var(--mute);font-size:14px;white-space:pre-wrap;margin-top:2px}
+.list .acts{display:flex;gap:2px;flex:0 0 auto}
+.todo input[type=checkbox]{width:20px;height:20px;min-height:0;margin-top:3px;accent-color:var(--teal);flex:0 0 auto}
+.todo.done .body{text-decoration:line-through;color:var(--mute)}
+.empty{color:var(--mute);font-size:14px;padding:12px 2px}
+.sessions{font-size:13px;color:var(--mute)}
+.toolbar{display:flex;gap:8px;flex-wrap:wrap;justify-content:space-between;align-items:center}
+footer{max-width:1040px;margin:0 auto;padding:0 16px 32px;display:flex;gap:8px;flex-wrap:wrap;color:var(--mute);font-size:13px;align-items:center}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+</style>
+</head>
+<body>
+<header>
+  <div class="wrap">
+    <div>
+      <h1>공부일지</h1>
+      <p>오늘 무엇을 공부했고, 무엇을 할지. 순공시간은 뽀모도로로 자동 기록됩니다.</p>
+    </div>
+    <div class="datenav">
+      <button id="prevDay" aria-label="이전 날">◀</button>
+      <span id="dateLabel"></span>
+      <button id="nextDay" aria-label="다음 날">▶</button>
+      <button id="today">오늘</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="col">
+    <section class="card" aria-labelledby="hTimer">
+      <h2 id="hTimer">뽀모도로</h2>
+      <div class="modes" role="group" aria-label="타이머 모드">
+        <button data-mode="focus">집중</button>
+        <button data-mode="short">짧은 휴식</button>
+        <button data-mode="long">긴 휴식</button>
+      </div>
+      <div class="dial" id="dial">
+        <svg viewBox="0 0 100 100" aria-hidden="true"><circle class="track" cx="50" cy="50" r="44"/><circle class="prog" id="prog" cx="50" cy="50" r="44"/></svg>
+        <div class="center"><div id="time" role="timer" aria-live="off">25:00</div><div id="cycleInfo"></div></div>
+      </div>
+      <div class="ctrls">
+        <button class="pri" id="startBtn">시작</button>
+        <button id="resetBtn">리셋</button>
+        <button id="skipBtn">건너뛰기</button>
+      </div>
+      <label for="subject">지금 공부하는 과목</label>
+      <input id="subject" list="subjectList" placeholder="예: 영어, 알고리즘">
+      <datalist id="subjectList"></datalist>
+      <details>
+        <summary>시간 설정 (분)</summary>
+        <div class="settings">
+          <div><label for="setFocus">집중</label><input id="setFocus" type="number" min="1" max="180"></div>
+          <div><label for="setShort">짧은 휴식</label><input id="setShort" type="number" min="1" max="60"></div>
+          <div><label for="setLong">긴 휴식</label><input id="setLong" type="number" min="1" max="90"></div>
+        </div>
+      </details>
+    </section>
+
+    <section class="card" aria-labelledby="hStats">
+      <h2 id="hStats">순공시간</h2>
+      <div class="big" id="totalTime">0<small>분</small></div>
+      <ul class="subj" id="subjTotals"></ul>
+      <details>
+        <summary>직접 추가 (타이머 없이 공부한 시간)</summary>
+        <form class="row" id="manualForm" style="margin-top:8px">
+          <div><label for="manSubj">과목</label><input id="manSubj" list="subjectList"></div>
+          <div style="flex-basis:80px"><label for="manMin">분</label><input id="manMin" type="number" min="1" max="1440" required></div>
+          <button class="pri">추가</button>
+        </form>
+        <ul class="list sessions" id="sessionList"></ul>
+      </details>
+      <h2 style="margin-top:18px;font-size:17px">최근 7일</h2>
+      <div class="chart" id="chart"></div>
+    </section>
+  </div>
+
+  <div class="col">
+    <section class="card" aria-labelledby="hLog">
+      <h2 id="hLog">공부한 것</h2>
+      <form id="logForm">
+        <div class="row">
+          <div style="flex:0 1 160px"><label for="logSubj">과목</label><input id="logSubj" list="subjectList" required></div>
+          <div style="flex:2 1 220px"><label for="logText">내용</label><input id="logText" required placeholder="예: 리액트 useEffect 정리"></div>
+        </div>
+        <div style="margin-top:8px"><label for="logMemo">메모 (선택)</label><textarea id="logMemo" placeholder="느낀 점, 헷갈린 부분, 참고 링크"></textarea></div>
+        <div class="row" style="margin-top:8px;justify-content:end">
+          <button type="button" id="logCancel" hidden>취소</button>
+          <button class="pri" id="logSubmit">기록</button>
+        </div>
+      </form>
+      <ul class="list" id="logList"></ul>
+    </section>
+
+    <section class="card" aria-labelledby="hTodo">
+      <div class="toolbar"><h2 id="hTodo" style="margin:0">할 일</h2><button class="ghost" id="carryBtn">못 끝낸 일 → 다음 날로</button></div>
+      <form class="row" id="todoForm" style="margin-top:12px">
+        <div><label for="todoText" class="sr">할 일</label><input id="todoText" required placeholder="예: 토익 RC 파트5 30문제"></div>
+        <button class="pri">추가</button>
+      </form>
+      <ul class="list" id="todoList"></ul>
+    </section>
+  </div>
+</main>
+
+<footer>
+  <span>데이터는 이 브라우저에만 저장됩니다.</span>
+  <button class="ghost" id="exportBtn">내보내기 (JSON)</button>
+  <button class="ghost" id="importBtn">가져오기</button>
+  <input type="file" id="importFile" accept="application/json" hidden>
+</footer>
+
+<script>
+const KEY = 'studylog:v1', TKEY = 'studylog:timer';
+const $ = s => document.querySelector(s);
+const pad = n => String(n).padStart(2, '0');
+const ymd = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parseYmd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = parseYmd(s); d.setDate(d.getDate() + n); return ymd(d); };
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const fmtMin = sec => { const m = Math.round(sec / 60); return m >= 60 ? `${Math.floor(m / 60)}시간 ${m % 60}분` : `${m}분`; };
+
+/* ---------- data ---------- */
+function load() {
+  try { const d = JSON.parse(localStorage.getItem(KEY)); if (d && d.days) return d; } catch {}
+  return { days: {}, settings: { focus: 25, short: 5, long: 15 } };
+}
+let data = load();
+const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+const day = k => (data.days[k] ||= { logs: [], todos: [], sessions: [] });
+let cur = ymd(new Date());
+
+function subjects() {
+  const set = new Set();
+  for (const d of Object.values(data.days)) { d.logs.forEach(l => l.subject && set.add(l.subject)); d.sessions.forEach(s => s.subject && set.add(s.subject)); }
+  return [...set];
+}
+
+/* ---------- render ---------- */
+function render() {
+  const d = parseYmd(cur), isToday = cur === ymd(new Date());
+  $('#dateLabel').textContent = `${d.getMonth() + 1}월 ${d.getDate()}일 (${'일월화수목금토'[d.getDay()]})${isToday ? ' · 오늘' : ''}`;
+  $('#subjectList').innerHTML = subjects().map(s => `<option value="${esc(s)}">`).join('');
+  const D = day(cur);
+
+  // logs
+  $('#logList').innerHTML = D.logs.length ? D.logs.map(l => `<li><div class="body"><span class="tag">${esc(l.subject)}</span>${esc(l.text)}${l.memo ? `<div class="memo">${esc(l.memo)}</div>` : ''}</div>
+    <div class="acts"><button class="ghost" data-edit="${l.id}">수정</button><button class="ghost" data-dellog="${l.id}" aria-label="삭제">✕</button></div></li>`).join('')
+    : '<li class="empty">아직 기록이 없어요.</li>';
+
+  // todos
+  $('#todoList').innerHTML = D.todos.length ? D.todos.map(t => `<li class="todo${t.done ? ' done' : ''}"><input type="checkbox" data-toggle="${t.id}" ${t.done ? 'checked' : ''} aria-label="완료"><div class="body">${esc(t.text)}</div>
+    <div class="acts"><button class="ghost" data-deltodo="${t.id}" aria-label="삭제">✕</button></div></li>`).join('')
+    : '<li class="empty">할 일을 추가해 보세요.</li>';
+
+  // stats
+  const total = D.sessions.reduce((a, s) => a + s.seconds, 0);
+  const m = Math.round(total / 60);
+  $('#totalTime').innerHTML = m >= 60 ? `${Math.floor(m / 60)}<small>시간</small> ${m % 60}<small>분</small>` : `${m}<small>분</small>`;
+  const by = {};
+  D.sessions.forEach(s => by[s.subject || '기타'] = (by[s.subject || '기타'] || 0) + s.seconds);
+  $('#subjTotals').innerHTML = Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<li><span>${esc(k)}</span><span>${fmtMin(v)}</span></li>`).join('');
+  $('#sessionList').innerHTML = D.sessions.map(s => { const t = new Date(s.start); return `<li><div class="body">${pad(t.getHours())}:${pad(t.getMinutes())} · ${esc(s.subject || '기타')} · ${fmtMin(s.seconds)}${s.manual ? ' (직접)' : ''}</div><button class="ghost" data-delsess="${s.id}" aria-label="삭제">✕</button></li>`; }).join('');
+
+  // chart
+  const days7 = [...Array(7)].map((_, i) => addDays(cur, i - 6));
+  const vals = days7.map(k => (data.days[k]?.sessions || []).reduce((a, s) => a + s.seconds, 0) / 60);
+  const max = Math.max(60, ...vals);
+  $('#chart').innerHTML = days7.map((k, i) => `<div class="bar${k === cur ? ' cur' : ''}" title="${k}: ${Math.round(vals[i])}분"><b>${vals[i] >= 1 ? Math.round(vals[i]) : ''}</b><i style="height:${vals[i] / max * 100}%"></i>${parseYmd(k).getDate()}일</div>`).join('');
+}
+
+/* ---------- date nav ---------- */
+$('#prevDay').onclick = () => { cur = addDays(cur, -1); render(); };
+$('#nextDay').onclick = () => { cur = addDays(cur, 1); render(); };
+$('#today').onclick = () => { cur = ymd(new Date()); render(); };
+
+/* ---------- logs ---------- */
+let editing = null;
+$('#logForm').onsubmit = e => {
+  e.preventDefault();
+  const v = { subject: $('#logSubj').value.trim(), text: $('#logText').value.trim(), memo: $('#logMemo').value.trim() };
+  if (!v.subject || !v.text) return;
+  const D = day(cur);
+  if (editing) Object.assign(D.logs.find(l => l.id === editing), v);
+  else D.logs.push({ id: uid(), ...v });
+  resetLogForm(); save(); render();
+};
+function resetLogForm() { editing = null; $('#logForm').reset(); $('#logSubmit').textContent = '기록'; $('#logCancel').hidden = true; }
+$('#logCancel').onclick = resetLogForm;
+
+/* ---------- todos ---------- */
+$('#todoForm').onsubmit = e => {
+  e.preventDefault();
+  const text = $('#todoText').value.trim(); if (!text) return;
+  day(cur).todos.push({ id: uid(), text, done: false });
+  $('#todoText').value = ''; save(); render();
+};
+$('#carryBtn').onclick = () => {
+  const D = day(cur), left = D.todos.filter(t => !t.done);
+  if (!left.length) return alert('넘길 할 일이 없어요.');
+  const next = day(addDays(cur, 1));
+  left.forEach(t => next.todos.push({ id: uid(), text: t.text, done: false }));
+  D.todos = D.todos.filter(t => t.done);
+  save(); render(); alert(`${left.length}개를 다음 날로 넘겼어요.`);
+};
+
+/* ---------- list clicks ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-edit],[data-dellog],[data-deltodo],[data-delsess]'); if (!b) return;
+  const D = day(cur);
+  if (b.dataset.edit) {
+    const l = D.logs.find(x => x.id === b.dataset.edit); editing = l.id;
+    $('#logSubj').value = l.subject; $('#logText').value = l.text; $('#logMemo').value = l.memo || '';
+    $('#logSubmit').textContent = '수정 저장'; $('#logCancel').hidden = false; $('#logText').focus(); return;
+  }
+  if (b.dataset.dellog && confirm('이 기록을 삭제할까요?')) D.logs = D.logs.filter(x => x.id !== b.dataset.dellog);
+  if (b.dataset.deltodo) D.todos = D.todos.filter(x => x.id !== b.dataset.deltodo);
+  if (b.dataset.delsess && confirm('이 순공 기록을 삭제할까요?')) D.sessions = D.sessions.filter(x => x.id !== b.dataset.delsess);
+  save(); render();
+});
+document.addEventListener('change', e => {
+  if (!e.target.dataset.toggle) return;
+  const t = day(cur).todos.find(x => x.id === e.target.dataset.toggle); t.done = e.target.checked; save(); render();
+});
+
+/* ---------- manual time ---------- */
+$('#manualForm').onsubmit = e => {
+  e.preventDefault();
+  const min = +$('#manMin').value; if (!(min > 0)) return;
+  day(cur).sessions.push({ id: uid(), subject: $('#manSubj').value.trim(), start: Date.now(), seconds: min * 60, manual: true });
+  $('#manualForm').reset(); save(); render();
+};
+
+/* ---------- pomodoro ---------- */
+// timer state: { mode, cycle (completed focus count), running, endAt, remaining(ms), segStart }
+const LABEL = { focus: '집중', short: '짧은 휴식', long: '긴 휴식' };
+const dur = m => data.settings[m] * 60000;
+let T = (() => { try { const t = JSON.parse(localStorage.getItem(TKEY)); if (t && t.mode) return t; } catch {} return null; })()
+  || { mode: 'focus', cycle: 0, running: false, endAt: 0, remaining: dur('focus'), segStart: 0 };
+const saveT = () => localStorage.setItem(TKEY, JSON.stringify(T));
+const C = 2 * Math.PI * 44;
+$('#prog').style.strokeDasharray = C;
+$('#subject').value = localStorage.getItem('studylog:subject') || '';
+$('#subject').oninput = () => localStorage.setItem('studylog:subject', $('#subject').value);
+
+function left() { return T.running ? Math.max(0, T.endAt - Date.now()) : T.remaining; }
+
+// add the focus time elapsed since segStart to the day it started
+function bank(now = Date.now()) {
+  if (T.mode !== 'focus' || !T.segStart) return;
+  const sec = Math.round((now - T.segStart) / 1000);
+  if (sec >= 30) day(ymd(new Date(T.segStart))).sessions.push({ id: uid(), subject: $('#subject').value.trim(), start: T.segStart, seconds: sec });
+  T.segStart = 0; save();
+}
+
+function setMode(m) {
+  bank(); T.mode = m; T.running = false; T.remaining = dur(m); saveT(); paint(); render();
+}
+
+function start() {
+  if (T.running) return;
+  T.running = true; T.endAt = Date.now() + T.remaining;
+  if (T.mode === 'focus') T.segStart = Date.now();
+  if ('Notification' in window && Notification.permission === 'default') Notification.requestPermission();
+  ensureAudio(); saveT(); paint();
+}
+function pause() {
+  if (!T.running) return;
+  T.remaining = left(); T.running = false; bank(); saveT(); paint(); render();
+}
+
+function finish() {
+  // segment completed naturally: bank exactly up to endAt
+  const end = T.endAt;
+  T.running = false;
+  if (T.mode === 'focus') { bank(end); T.cycle++; }
+  const next = T.mode === 'focus' ? (T.cycle % 4 === 0 ? 'long' : 'short') : 'focus';
+  notify(T.mode === 'focus' ? '집중 끝! 잠깐 쉬어요.' : '휴식 끝! 다시 집중해요.');
+  T.mode = next; T.remaining = dur(next); saveT(); paint(); render();
+}
+
+function paint() {
+  const ms = left(), s = Math.ceil(ms / 1000);
+  $('#time').textContent = `${pad(Math.floor(s / 60))}:${pad(s % 60)}`;
+  $('#prog').style.strokeDashoffset = C * (1 - ms / dur(T.mode));
+  $('#dial').classList.toggle('break', T.mode !== 'focus');
+  $('#startBtn').textContent = T.running ? '일시정지' : (ms < dur(T.mode) ? '계속' : '시작');
+  document.querySelectorAll('.modes button').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === T.mode));
+  $('#cycleInfo').textContent = `${LABEL[T.mode]} · 완료 ${T.cycle}세트`;
+  document.title = T.running ? `${$('#time').textContent} ${LABEL[T.mode]} · 공부일지` : '공부일지';
+}
+
+let audio;
+function ensureAudio() { try { audio ||= new AudioContext(); audio.resume(); } catch {} }
+function beep() {
+  if (!audio) return;
+  [0, .35, .7].forEach(t => { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = 880; g.gain.setValueAtTime(.2, audio.currentTime + t); g.gain.exponentialRampToValueAtTime(.001, audio.currentTime + t + .3); o.connect(g).connect(audio.destination); o.start(audio.currentTime + t); o.stop(audio.currentTime + t + .3); });
+}
+function notify(msg) {
+  beep();
+  if ('Notification' in window && Notification.permission === 'granted') new Notification('공부일지', { body: msg });
+}
+
+$('#startBtn').onclick = () => T.running ? pause() : start();
+$('#resetBtn').onclick = () => { if (T.running) pause(); T.remaining = dur(T.mode); saveT(); paint(); };
+$('#skipBtn').onclick = () => {
+  if (T.running) pause();
+  if (T.mode === 'focus') T.cycle++;
+  setMode(T.mode === 'focus' ? (T.cycle % 4 === 0 ? 'long' : 'short') : 'focus');
+};
+document.querySelectorAll('.modes button').forEach(b => b.onclick = () => setMode(b.dataset.mode));
+
+['focus', 'short', 'long'].forEach(k => {
+  const el = $('#set' + k[0].toUpperCase() + k.slice(1));
+  el.value = data.settings[k];
+  el.onchange = () => {
+    const v = Math.max(1, Math.min(+el.max, Math.round(+el.value) || data.settings[k]));
+    el.value = data.settings[k] = v; save();
+    if (T.mode === k && !T.running) { T.remaining = dur(k); saveT(); paint(); }
+  };
+});
+
+setInterval(() => { if (T.running && left() <= 0) finish(); paint(); }, 250);
+
+/* ---------- backup ---------- */
+$('#exportBtn').onclick = () => {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' }));
+  a.download = `studylog-${ymd(new Date())}.json`; a.click(); URL.revokeObjectURL(a.href);
+};
+$('#importBtn').onclick = () => $('#importFile').click();
+$('#importFile').onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.days) throw 0;
+    if (!confirm('지금 데이터를 가져온 파일로 바꿀까요?')) return;
+    data = { settings: { focus: 25, short: 5, long: 15, ...d.settings }, days: d.days };
+    save(); render(); alert('가져왔어요.');
+  } catch { alert('올바른 공부일지 파일이 아니에요.'); }
+  e.target.value = '';
+};
+
+/* if the timer ran out while the page was closed */
+if (T.running && left() <= 0) finish();
+paint(); render();
+</script>
+</body>
+</html>
