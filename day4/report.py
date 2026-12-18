@@ -34,6 +34,39 @@ def esc(s):
     return html.escape(str(s))
 
 
+# 상세 목록 필터: 검색어가 제목에 있고, 고른 키워드가 있는 행만 보이게 (f-string 밖에 두어 중괄호 그대로)
+FILTER_SCRIPT = """
+(() => {
+  const q = document.getElementById("q");
+  const buttons = document.querySelectorAll(".filters button[data-kw]");
+  const rows = document.querySelectorAll("tbody tr[data-title]");
+  const noMatch = document.getElementById("no-match");
+  const shown = document.getElementById("shown");
+  let kw = "";  // 고른 키워드 ("" = 전체)
+
+  function apply() {
+    const word = q.value.trim().toLowerCase();
+    let n = 0;
+    rows.forEach((tr) => {
+      const okWord = !word || tr.dataset.title.toLowerCase().includes(word);
+      const okKw = !kw || tr.dataset.kw.split(",").includes(kw);
+      tr.hidden = !(okWord && okKw);
+      if (!tr.hidden) n += 1;
+    });
+    noMatch.hidden = n > 0;
+    shown.textContent = n + "건 표시";
+  }
+
+  q.addEventListener("input", apply);  // 글자를 칠 때마다 바로 거름
+  buttons.forEach((b) => b.addEventListener("click", () => {
+    kw = kw === b.dataset.kw ? "" : b.dataset.kw;  // 같은 버튼을 다시 누르면 해제
+    buttons.forEach((x) => x.setAttribute("aria-pressed", x.dataset.kw === kw));
+    apply();
+  }));
+})();
+"""
+
+
 def load(base):
     monday = base - timedelta(days=base.weekday())
     with open(CSV_FILE, encoding="utf-8-sig") as f:
@@ -146,11 +179,25 @@ def build(base):
         d = r["date"]
         kw = "".join(f'<span class="tag">{esc(k)}</span>' for k in r["키워드"].split(",") if k)
         trs.append(
-            f'<tr{" class=hl" if r["키워드"] else ""}><td class="nw">{d.month}/{d.day}({WEEKDAYS[d.weekday()]})</td>'
+            f'<tr{" class=hl" if r["키워드"] else ""} data-title="{esc(r["제목"])}" data-kw="{esc(r["키워드"])}">'
+            f'<td class="nw">{d.month}/{d.day}({WEEKDAYS[d.weekday()]})</td>'
             f'<td class="nw">{esc(r["게시판"])}</td><td class="nw">{esc(r["구분"])}</td>'
             f'<td><a href="{esc(r["링크"])}" target="_blank" rel="noopener">{esc(r["제목"])}</a></td><td>{kw}</td></tr>'
         )
     table_rows = "".join(trs) or f'<tr><td colspan="5" class="empty">{wk}에 등록된 공지가 없습니다</td></tr>'
+
+    # 검색창 + 키워드 버튼 (공지가 있을 때만). 인쇄할 때는 CSS가 숨긴다.
+    if total:
+        kw_buttons = "".join(
+            f'<button type="button" data-kw="{esc(k)}" aria-pressed="false">{esc(k)}</button>' for k in KEYWORDS)
+        toolbar_html = (
+            '<div class="filters">'
+            '<input type="search" class="search" id="q" placeholder="제목 검색" aria-label="제목 검색">'
+            f'{kw_buttons}<span class="shown" id="shown">{total}건 표시</span></div>')
+        table_rows += '<tr id="no-match" hidden><td colspan="5" class="empty">조건에 맞는 공지가 없습니다</td></tr>'
+        script_html = f"<script>{FILTER_SCRIPT}</script>"
+    else:
+        toolbar_html = script_html = ""
 
     notices = []
     if total == 0:
@@ -204,13 +251,47 @@ def build(base):
   a {{ color: {NAVY}; text-decoration: none; }}
   a:hover {{ text-decoration: underline; }}
   tr.hl td:first-child {{ box-shadow: inset 3px 0 0 {ORANGE}; }}
-  .tag {{ display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px;
+  .tag {{ display: inline-block; white-space: nowrap; font-size: 12px; padding: 2px 8px; border-radius: 999px;
           border: 1px solid {ORANGE}; color: {NAVY}; margin-right: 4px; }}
   .empty {{ color: {MUTED}; text-align: center; padding: 24px 0; }}
   .notice {{ border: 1px solid {ORANGE}; border-radius: 12px; padding: 12px 16px; margin-bottom: 16px; font-size: 14px; }}
   footer {{ margin-top: 28px; padding-top: 14px; border-top: 1px solid {GRID}; font-size: 12px; color: {MUTED}; line-height: 1.7; }}
   footer a {{ color: {MUTED}; }}
+  .filters {{ display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 12px; }}
+  .search {{ flex: 1 1 220px; font: inherit; font-size: 14px; color: {NAVY}; padding: 8px 12px;
+             border: 1px solid {GRID}; border-radius: 8px; }}
+  .search:focus {{ outline: 2px solid {NAVY}; outline-offset: -1px; }}
+  .filters button {{ font: inherit; font-size: 13px; color: {NAVY}; background: #fff; padding: 6px 14px;
+                     border: 1px solid {GRID}; border-radius: 999px; cursor: pointer; }}
+  .filters button[aria-pressed="true"] {{ background: {NAVY}; border-color: {NAVY}; color: #fff; }}
+  .shown {{ font-size: 13px; color: {MUTED}; margin-left: auto; }}
   @media (max-width: 720px) {{ .stats, .charts {{ grid-template-columns: 1fr; }} }}
+
+  /* ── 인쇄용 (Ctrl+P): A4 세로, 버튼·검색창 숨김, 차트·표가 페이지 중간에서 잘리지 않게 ── */
+  @page {{ size: A4 portrait; margin: 14mm 12mm; }}
+  @media print {{
+    body {{ -webkit-print-color-adjust: exact; print-color-adjust: exact; }}
+    main {{ max-width: none; padding: 0; }}
+    button, input, select, form, .search, .filters, .no-print {{ display: none !important; }}
+    h1 {{ font-size: 22px; }}
+    .sub {{ margin-bottom: 14px; }}
+    /* A4 폭(약 700px)에서는 위의 휴대폰용 한 줄 배치가 걸리므로 화면과 같은 배치로 되돌림 */
+    .stats {{ grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }}
+    .charts {{ grid-template-columns: 3fr 2fr; gap: 10px; margin-bottom: 14px; }}
+    .stat {{ padding: 10px 14px; }}
+    .sv {{ font-size: 24px; }}
+    /* 카드·차트는 한 덩어리로: 페이지 끝에 걸리면 통째로 다음 페이지로 */
+    .stat, .charts .card, svg, .notice, footer {{ break-inside: avoid; page-break-inside: avoid; }}
+    h2 {{ break-after: avoid; page-break-after: avoid; }}
+    /* 상세 목록: 표는 길 수 있으니 행 단위로만 나누고, 테두리 상자는 없앰 (잘린 상자가 안 보이게) */
+    .list {{ border: none; border-radius: 0; padding: 0; }}
+    table {{ font-size: 12px; }}
+    th, td {{ padding: 6px 6px; }}
+    tr {{ break-inside: avoid; page-break-inside: avoid; }}
+    thead {{ display: table-header-group; }}  /* 다음 페이지에도 머리글 반복 */
+    tfoot {{ display: table-row-group; }}     /* 합계는 맨 끝에 한 번만 */
+    a:hover {{ text-decoration: none; }}
+  }}
 </style></head>
 <body><main>
   <h1>{wk} 공지 리포트</h1>
@@ -221,8 +302,9 @@ def build(base):
 
   <section class="charts">{charts_html}</section>
 
-  <section class="card">
+  <section class="card list">
     <h2>상세 목록</h2>
+    {toolbar_html}
     <table>
       <thead><tr><th>날짜</th><th>게시판</th><th>구분</th><th>제목</th><th>키워드</th></tr></thead>
       <tbody>{table_rows}</tbody>
@@ -234,7 +316,9 @@ def build(base):
     생성 시각: {generated}<br>
     출처: {esc(SOURCE)} (<a href="{SOURCE_URL}">{SOURCE_URL}</a> 외 2개 게시판) · 수집 파일 {CSV_FILE} (수집 {collected}, 전체 {len(all_rows)}건 중 {wk} {total}건)
   </footer>
-</main></body></html>
+</main>
+{script_html}
+</body></html>
 """
     with open(out_file, "w", encoding="utf-8") as f:
         f.write(page)
