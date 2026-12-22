@@ -1,0 +1,36 @@
+name: 카드뉴스 주문
+description: 주제를 적으면 Claude가 자료조사·팩트체크를 거쳐 카드뉴스 8장(PNG)을 만들어 PR로 올립니다.
+title: "[카드뉴스] "
+labels: ["cardnews"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        저장소 주인이 올린 주문만 처리됩니다. 한 번 주문에 약 10~20분 걸리고 Claude 사용량이 듭니다.
+  - type: input
+    id: topic
+    attributes:
+      label: 주제
+      description: 카드뉴스로 만들 주제 한 가지
+      placeholder: 예) AI 에이전트
+    validations:
+      required: true
+  - type: input
+    id: audience
+    attributes:
+      label: 대상 독자
+      placeholder: 예) IT에 관심 있는 대학생 (비우면 기본값)
+  - type: dropdown
+    id: tone
+    attributes:
+      label: 말투
+      options:
+        - 쉬운 존댓말
+        - 친근한 반말
+        - 전문적인 존댓말
+      default: 0
+  - type: textarea
+    id: links
+    attributes:
+      label: 참고 링크
+      description: 꼭 참고할 자료가 있으면 한 줄에 하나씩
