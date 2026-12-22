@@ -1,0 +1,113 @@
+name: 카드뉴스 주문
+
+# "카드뉴스 주문" 이슈(cardnews 라벨)가 올라오면 /cardnews 스킬로 카드 8장을 만들어 PR로 올린다.
+# 비용 관리:
+#   - cardnews 라벨이 붙을 때만 (이슈 양식이 자동으로 붙인다. 다시 돌리려면 라벨을 뗐다 붙인다)
+#   - 이슈 작성자와 라벨을 붙인 사람이 모두 저장소 주인일 때만
+#   - 최대 80턴, 30분 제한, 같은 이슈에서는 한 번에 하나만
+on:
+  issues:
+    types: [labeled]
+
+concurrency:
+  group: cardnews-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  cardnews:
+    if: |
+      github.event.label.name == 'cardnews' &&
+      github.event.issue.author_association == 'OWNER' &&
+      github.event.sender.login == github.repository_owner
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write # 결과 브랜치 push
+      pull-requests: write # PR 만들기
+      issues: write # 이슈에 댓글
+      id-token: write # claude-code-action 인증
+    env:
+      GH_TOKEN: ${{ github.token }}
+      ISSUE: ${{ github.event.issue.number }}
+      BRANCH: cardnews/issue-${{ github.event.issue.number }}
+      RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+    steps:
+      - name: 접수 댓글
+        run: |
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "주문을 접수했습니다. 자료조사 → 문구 → 팩트체크 → 디자인 순서로 만들고 있습니다 (10~20분). 진행 상황: $RUN_URL"
+
+      - uses: actions/checkout@v4
+
+      # 카드 이미지를 찍을 브라우저와 한글 글꼴 (없으면 글자가 □로 나온다)
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Playwright와 한글 글꼴 설치
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q fonts-noto-cjk
+          pip install -q playwright
+          python -m playwright install --with-deps chromium
+
+      - name: Claude가 카드뉴스 만들기
+        uses: anthropics/claude-code-action@v1
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          prompt: |
+            아래는 GitHub 이슈 #${{ github.event.issue.number }}로 들어온 카드뉴스 주문서다.
+            주문서의 "주제" 값으로 /cardnews 스킬을 실행해라.
+            대상 독자·말투·참고 링크가 있으면 스킬의 brief.md에 적고 따른다. "_No response_"는 빈칸이다.
+            파일만 만든다. git 커밋·push·PR·이슈 댓글은 다음 단계가 하므로 하지 마라.
+
+            --- 주문서 ---
+            ${{ github.event.issue.body }}
+          claude_args: >-
+            --max-turns 80
+            --allowedTools "Skill,Agent,Task,WebSearch,WebFetch,Read,Write,Edit,Glob,Grep,Bash(python cardnews/render.py *)"
+
+      - name: 결과를 브랜치에 올리고 PR 만들기
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config core.quotePath false # 한글 폴더 이름을 그대로 출력 (기본값은 \352\271\200 식으로 바꿈)
+          git add cardnews/
+          dir=$(git diff --cached --name-only | grep -m1 '/card01.png$' | xargs -r dirname)
+          if [ -z "$dir" ]; then
+            echo "카드 이미지가 만들어지지 않았습니다." >&2
+            exit 1
+          fi
+          git switch -c "$BRANCH"
+          git commit -q -m "cardnews: $(basename "$dir") (#$ISSUE)"
+          git push -q -f origin "$BRANCH"
+
+          enc=$(python -c "import sys,urllib.parse; print(urllib.parse.quote(sys.argv[1]))" "$dir")
+          raw="https://github.com/$GITHUB_REPOSITORY/blob/$BRANCH/$enc"
+          message=$(sed -n '/^\*\*/{s/\*\*//g;p;q}' "$dir/message.md")
+          summary=$(grep -m1 -E '^맞음 [0-9]+' "$dir/factcheck.md" || echo "factcheck.md 참고")
+          {
+            echo "## 카드뉴스: $(basename "$dir")"
+            echo
+            echo "- 핵심 메시지: $message"
+            echo "- 팩트체크 1차: $summary"
+            echo "- 폴더: \`$dir\` (research.md, cards.md, factcheck.md, cards.html, card01~08.png)"
+            echo
+            echo "| | | | |"
+            echo "|---|---|---|---|"
+            echo "| ![1]($raw/card01.png?raw=true) | ![2]($raw/card02.png?raw=true) | ![3]($raw/card03.png?raw=true) | ![4]($raw/card04.png?raw=true) |"
+            echo "| ![5]($raw/card05.png?raw=true) | ![6]($raw/card06.png?raw=true) | ![7]($raw/card07.png?raw=true) | ![8]($raw/card08.png?raw=true) |"
+            echo
+            echo "Closes #$ISSUE"
+          } > pr_body.md
+
+          url=$(gh pr list --head "$BRANCH" --json url --jq '.[0].url')
+          if [ -z "$url" ]; then
+            url=$(gh pr create --base "${{ github.event.repository.default_branch }}" --head "$BRANCH" \
+                  --title "카드뉴스: $(basename "$dir")" --body-file pr_body.md)
+          fi
+          gh issue comment "$ISSUE" --body "카드뉴스를 만들었습니다: $url
+          ![표지]($raw/card01.png?raw=true)"
+
+      - name: 실패 알림
+        if: failure()
+        run: |
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" --body "카드뉴스를 만들지 못했습니다. 실행 기록을 확인하세요: $RUN_URL"
