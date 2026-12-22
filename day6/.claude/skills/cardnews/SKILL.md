@@ -12,8 +12,9 @@ argument-hint: <주제>
 
 ## 0. 작업 폴더
 
-저장소 최상위 기준 `cardnews/YYYY-MM-DD-<주제>/` (오늘 날짜, 주제의 공백은 `-`로, `/\:*?"<>|`는 뺀다).
-예: `cardnews/2026-12-22-AI-에이전트/`. 이미 있으면 그 안의 파일을 덮어쓴다.
+`day6/cardnews/YYYY-MM-DD-<주제>/` (오늘 날짜, 주제의 공백은 `-`로, `/\:*?"<>|`는 뺀다).
+현재 폴더가 `day6`이면 `cardnews/...`로, 저장소 최상위이면 `day6/cardnews/...`로 쓴다. 아래 경로도 모두 같다.
+예: `day6/cardnews/2026-12-22-AI-에이전트/`. 이미 있으면 그 안의 파일을 덮어쓴다.
 요청에 대상 독자·말투·참고 링크가 있으면 `brief.md`에 적어 두고 모든 단계에서 따른다. 없으면 기본값: 대상은 IT에 관심 있는 대학생·사회초년생, 말투는 쉬운 존댓말.
 
 ## 1. 자료조사 → `research.md`
@@ -69,7 +70,8 @@ research.md만 근거로, 독자가 카드 8장을 다 보고 기억할 **한 �
 ## 6. 이미지 저장 → `card01.png` ~ `card08.png`
 
 ```
-python cardnews/render.py cardnews/YYYY-MM-DD-<주제>
+python cardnews/render.py cardnews/YYYY-MM-DD-<주제>                # 현재 폴더가 day6일 때
+python day6/cardnews/render.py day6/cardnews/YYYY-MM-DD-<주제>      # 저장소 최상위일 때 (GitHub Actions)
 ```
 
 - 결과에 `넘침` 경고가 있으면 해당 카드의 문구를 줄이거나 글자 크기를 줄이고 다시 실행한다.

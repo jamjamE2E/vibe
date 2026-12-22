@@ -1,6 +1,6 @@
 """cards.html의 카드(<section class="card">)를 한 장씩 PNG로 저장한다.
 
-사용법: python cardnews/render.py cardnews/2026-12-22-AI-에이전트
+사용법 (day6 폴더에서): python cardnews/render.py cardnews/2026-12-22-AI-에이전트
 결과:   같은 폴더에 card01.png ~ card08.png
 카드 안 내용이 1080x1080을 넘치면 '넘침' 경고를 출력하고 종료 코드 2를 돌려준다.
 """

@@ -49,6 +49,13 @@ jobs:
           pip install -q playwright
           python -m playwright install --with-deps chromium
 
+      # 스킬·서브에이전트는 day6/.claude 에 있다. Claude는 저장소 최상위에서 실행되므로 최상위 .claude 로 복사해 둔다 (커밋하지 않음)
+      - name: 카드뉴스 스킬 준비
+        run: |
+          mkdir -p .claude/skills .claude/agents
+          cp -r day6/.claude/skills/cardnews .claude/skills/
+          cp day6/.claude/agents/researcher.md day6/.claude/agents/fact-checker.md .claude/agents/
+
       - name: Claude가 카드뉴스 만들기
         uses: anthropics/claude-code-action@v1
         with:
@@ -63,14 +70,14 @@ jobs:
             ${{ github.event.issue.body }}
           claude_args: >-
             --max-turns 80
-            --allowedTools "Skill,Agent,Task,WebSearch,WebFetch,Read,Write,Edit,Glob,Grep,Bash(python cardnews/render.py *)"
+            --allowedTools "Skill,Agent,Task,WebSearch,WebFetch,Read,Write,Edit,Glob,Grep,Bash(python day6/cardnews/render.py *)"
 
       - name: 결과를 브랜치에 올리고 PR 만들기
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git config core.quotePath false # 한글 폴더 이름을 그대로 출력 (기본값은 \352\271\200 식으로 바꿈)
-          git add cardnews/
+          git add day6/cardnews/
           dir=$(git diff --cached --name-only | grep -m1 '/card01.png$' | xargs -r dirname)
           if [ -z "$dir" ]; then
             echo "카드 이미지가 만들어지지 않았습니다." >&2

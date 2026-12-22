@@ -42,6 +42,13 @@
 - 예약 실행: `run_daily.ps1`. 작업 스케줄러 "IT뉴스 아침보고서"가 매일 09:30에 실행하고, 다 만든 보고서를 브라우저로 띄운다
 - 결과: `reports/it_news_YYYY-MM-DD.html`, 실행 기록 `run.log`
 
+## 카드뉴스 (`/cardnews 주제`)
+
+- 스킬: `.claude/skills/cardnews/SKILL.md`. 자료조사(researcher) → 핵심 메시지 → 8장 문구 → 팩트체크(fact-checker) → HTML 디자인 → PNG 저장
+- 이미지 저장: `cardnews/render.py` (Playwright 필요: `pip install playwright` 후 `python -m playwright install chromium`)
+- 결과: `cardnews/YYYY-MM-DD-주제/` (예: `cardnews/2026-12-22-AI-에이전트/card01~08.png`)
+- GitHub 이슈로 주문: 저장소의 New issue → "카드뉴스 주문" 양식. 워크플로는 GitHub 규칙상 저장소 최상위 `.github/workflows/cardnews.yml`에 있다
+
 ## 서브에이전트 (`.claude/agents/`)
 
 | 이름             | 하는 일                                     | 도구                   |
@@ -49,6 +56,8 @@
 | `skill-reviewer` | 스킬을 검토하고 고칠 점을 보고              | Read, Glob, Grep, Bash |
 | `code-reviewer`  | 웹앱 코드 리뷰 (보고만, 수정은 메인 Claude) | Read, Glob, Grep       |
 | `tester`         | 실제로 실행해서 동작 확인                   | Read, Glob, Grep, Bash |
+| `researcher`     | 카드뉴스 자료조사 (출처 붙은 사실 목록)     | WebSearch, WebFetch, Read, Write |
+| `fact-checker`   | 카드뉴스 문구를 원문과 대조해 판정          | WebSearch, WebFetch, Read, Write |
 
 ## 훅 (`.claude/settings.json`)
 
