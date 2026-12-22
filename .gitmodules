@@ -1,0 +1,3 @@
+[submodule "day5"]
+	path = day5
+	url = https://github.com/jamjamE2E/vibe-day5.git
