@@ -21,7 +21,10 @@ $global:OutputEncoding = $utf8   # 스크립트 안에서만 바꾸면 파이프
 $claude = "C:\Users\COMSW\.local\bin\claude.exe"
 if (-not (Test-Path $Folder)) { Write-Host "폴더가 없습니다: $Folder" -ForegroundColor Red; exit 1 }
 
-$files = @(Get-ChildItem -Path $Folder -Filter *.txt | Sort-Object Name)
+# 이름 속 숫자를 숫자 크기대로 정렬한다 (1, 2, 10 순서). 그냥 Sort-Object Name은 글자 순서라 1, 10, 2가 된다.
+# 비교할 때만 숫자 앞에 0을 채워 자릿수를 맞춘다: 2.txt -> 0000000002.txt
+$naturalKey = { [regex]::Replace($_.Name, '\d+', { param($m) $m.Value.PadLeft(10, '0') }) }
+$files = @(Get-ChildItem -Path $Folder -Filter *.txt | Sort-Object $naturalKey, Name)
 if ($Limit -gt 0) { $files = @($files | Select-Object -First $Limit) }
 if ($files.Count -eq 0) { Write-Host "txt 파일이 없습니다: $Folder" -ForegroundColor Red; exit 1 }
 
